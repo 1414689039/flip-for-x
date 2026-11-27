@@ -78,11 +78,36 @@
     }
     return '';
   }
-  function addKeepAuthor(a) {
+  function toggleKeepAuthor(a) {
     chrome.storage.local.get({ keepAuthors: [] }, (v) => {
-      if (!v.keepAuthors.includes(a)) chrome.storage.local.set({ keepAuthors: [...v.keepAuthors, a] });
-      toast(`以后 @${a} 的帖子都看原文（插件设置里可以取消）`, 'ok', 3000);
+      const on = v.keepAuthors.includes(a);
+      chrome.storage.local.set({ keepAuthors: on ? v.keepAuthors.filter((h) => h !== a) : [...v.keepAuthors, a] });
+      toast(on ? `@${a} 的帖子恢复翻译` : `以后 @${a} 的帖子都看原文`, 'ok', 2500);
     });
+  }
+
+  // 个人主页：名字下面放一个小入口，切换「这个账号的帖子看原文」
+  function profileEntry() {
+    const u = document.querySelector('[data-testid="primaryColumn"] [data-testid="UserName"]');
+    const old = document.querySelector('[data-xbt="author"]');
+    if (!u || !S.readOn) { if (old) old.remove(); return; }
+    const m = u.textContent.match(/@([A-Za-z0-9_]{1,15})/);
+    if (!m) return;
+    const a = m[1].toLowerCase();
+    let c = u.nextElementSibling;
+    if (!(c && c.dataset && c.dataset.xbt === 'author')) {
+      if (old) old.remove();
+      c = chip('', '', () => toggleKeepAuthor(c.dataset.h));
+      c.dataset.xbt = 'author';
+      c.classList.add('xbt-author');
+      u.after(c);
+    }
+    const on = S.keepAuthors.has(a);
+    if (c.dataset.h === a && c.dataset.on === String(on)) return;
+    c.dataset.h = a;
+    c.dataset.on = String(on);
+    c.textContent = on ? '这个账号看原文中 · 恢复翻译' : '⇄ 这个账号的帖子都看原文';
+    c.title = on ? `@${a} 的帖子现在不翻译，点一下恢复` : `以后 @${a} 的帖子都不翻译`;
   }
   function unrender(el) {
     el.__xbtJob = null;
@@ -145,8 +170,6 @@
       el.classList.remove('xbt-hide');
       out.classList.add('xbt-only-chip');
       out.append(chip('⇄ 译文', '切回译文', () => { el.__xbtShowOrig = false; render(el); }));
-      const au = authorOf(el);
-      if (au) out.append(chip(`@${au} 都看原文`, `以后遇到 @${au} 的帖子都不翻译`, () => addKeepAuthor(au)));
       return;
     }
     out.classList.remove('xbt-only-chip');
@@ -376,6 +399,7 @@
     document.querySelectorAll(SEL).forEach(register);
     articleCardLeaves();
     keepChips();
+    profileEntry();
     document.querySelectorAll('button[data-testid="tweet-text-show-more-link"]').forEach((b) => {
       if (S.readOn && !seen.has(b)) { seen.add(b); io.observe(b); }
     });
@@ -503,19 +527,36 @@
   const isReplyBtn = (b) => /^(reply|回复|回覆)$/i.test(b.textContent.trim());
 
   // 发帖框里的「保持原文」开关：开着就按原文发，不翻译。回复框不放，照常翻。
+  const KEEP_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="b" d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7.5L7 21v-3.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><text x="12" y="14.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" font-family="PingFang SC,Microsoft YaHei,sans-serif">文</text></svg>';
   function keepChips() {
     document.querySelectorAll(SEND_SEL).forEach((btn) => {
-      const prev = btn.previousElementSibling;
-      const has = prev && prev.dataset && prev.dataset.xbt === 'keep';
-      if (!S.replyOn || isReplyBtn(btn)) { if (has) prev.remove(); return; }
-      const c = has ? prev : chip('保持原文', '', () => chrome.storage.local.set({ keepOrig: !S.keepOrig }));
-      c.dataset.xbt = 'keep';
-      c.classList.add('xbt-keep');
-      c.classList.toggle('xbt-on', S.keepOrig);
-      c.title = S.keepOrig ? '开着：这条按原文发出。点一下关掉，改回自动翻成英文' : '关着：中文会先翻成英文再发。点一下改成按原文发';
-      if (!has) btn.before(c);
+      const comp = composerOf(btn);
+      const old = comp && comp.querySelector('[data-xbt="keep"]');
+      const show = comp && S.replyOn && !isReplyBtn(btn) && editorsIn(comp).some((ed) => needsReplyTr(editorText(ed)));
+      if (!show) { if (old) old.remove(); return; }
+      let c = old;
+      if (!c) {
+        c = document.createElement('div');
+        c.dataset.xbt = 'keep';
+        c.className = 'xbt-keep';
+        c.setAttribute('role', 'button');
+        c.tabIndex = 0;
+        c.innerHTML = KEEP_SVG;
+        c.addEventListener('mousedown', (e) => e.preventDefault()); // 不抢输入框焦点
+        const flip = (e) => { e.preventDefault(); e.stopPropagation(); chrome.storage.local.set({ keepOrig: !S.keepOrig }); };
+        c.addEventListener('click', flip, true);
+        c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') flip(e); });
+        const list = comp.querySelector('[data-testid="toolBar"] [data-testid="ScrollSnap-List"]');
+        if (list) list.append(c); else btn.before(c);
+      }
+      if (c.classList.contains('xbt-on') !== S.keepOrig || !c.title) {
+        c.classList.toggle('xbt-on', S.keepOrig);
+        c.title = S.keepOrig ? '保持原文：开着，这条按中文原样发出（点一下关掉）' : '保持原文：点一下，这条按中文原样发出，不翻译';
+        c.setAttribute('aria-pressed', String(S.keepOrig));
+      }
     });
   }
+
 
   function intercept(e, from) {
     if (bypass || !S.replyOn) return;
@@ -579,6 +620,7 @@
     if (ch.keepAuthors) S.keepAuthors = new Set((ch.keepAuthors.newValue || []).map((a) => a.toLowerCase()));
     if (ch.readOn || ch.blockOn || ch.keepAuthors) applyReadMode();
     if (ch.keepOrig || ch.replyOn) keepChips();
+    if (ch.keepAuthors || ch.readOn) profileEntry();
   });
 
   // Alt+T：一键切换阅读翻译

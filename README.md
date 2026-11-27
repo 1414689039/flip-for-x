@@ -11,8 +11,8 @@
 - **读**：时间线、评论区、长文里的英文帖自动显示成中文，中文帖显示成英文。每条旁边有个 ⇄，点一下看原文，再点回到译文。
 - **写**：在回复框、发帖框、引用框里直接写中文，点发送时自动翻成地道的英文再发出。
 - **回复跟随对方**：回复一条中文帖或中文评论时，直接按你写的中文发，不翻译；对方是英文才翻。也可以设成一律翻成英文。
-- **保持原文**：发帖框里有个「保持原文」开关，想发中文帖时点亮它。
-- **这些人不翻译**：看某个人的原文时点「@某某 都看原文」，以后他的帖子都不翻译。
+- **保持原文**：发帖框里写了中文，工具栏最右边会出现一个「文」字气泡图标，点亮它就按中文原样发出。
+- **这些人不翻译**：在某人的主页点「这个账号的帖子都看原文」，以后这个账号的帖子都不翻译；设置页里也能增删。
 - **屏蔽谩骂**：人身攻击、辱骂类的帖子直接隐藏。
 
 翻译模型可以自己选：Claude、GPT、Gemini、DeepSeek，或者任何 OpenAI 兼容接口（OpenRouter、硅基流动、阿里云百炼、本机 Ollama……）。用你自己的 API key，没填 key 时先用 Google 翻译顶上。
@@ -62,8 +62,8 @@ MIT。本插件与 X Corp. 没有关联。
 - **Read**: English posts show up in Chinese and Chinese posts in English, in the timeline, replies and articles. Click ⇄ to see the original.
 - **Write**: type Chinese in any reply, post or quote box; it is translated into natural English when you press send.
 - **Reply in their language**: replying to a Chinese post or comment sends your Chinese as is; only English targets get translated. Can be switched to always-English.
-- **Keep original**: a toggle in the post composer for posting in Chinese.
-- **Skip some accounts**: keep chosen accounts untranslated.
+- **Keep original**: once you type Chinese in the post composer, a small icon appears in its toolbar; turn it on to post your Chinese as is.
+- **Skip some accounts**: on a profile page, choose to keep that account untranslated; manage the list in settings.
 - **Hide abuse**: insulting and harassing posts are hidden.
 
 Bring your own model: Claude, GPT, Gemini, DeepSeek or any OpenAI-compatible endpoint, with your own API key. Without a key it falls back to Google Translate.

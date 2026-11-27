@@ -24,9 +24,11 @@ html.xbt-off .xbt-pending { opacity: 1; }
   white-space: nowrap;
 }
 .xbt-chip:hover { color: rgb(29, 155, 240); border-color: rgb(29, 155, 240); }
-.xbt-keep { align-self: center; margin: 0 8px 0 0; font-size: 13px; line-height: 26px; padding: 0 10px; }
-.xbt-keep.xbt-on { color: #fff; background: rgb(29, 155, 240); border-color: rgb(29, 155, 240); }
-.xbt-keep.xbt-on:hover { color: #fff; }
+.xbt-keep { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: rgb(29, 155, 240); cursor: pointer; flex: none; transition: background .15s; }
+.xbt-keep:hover { background: rgba(29, 155, 240, .1); }
+.xbt-keep.xbt-on .b { fill: currentColor; }
+.xbt-keep.xbt-on text { fill: #fff; }
+.xbt-author { display: inline-block; margin: 6px 0 2px; }
 
 .xbt-toasts {
   position: fixed;
