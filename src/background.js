@@ -1,0 +1,113 @@
+// 扩展后台：收内容脚本的翻译请求，调所选的模型（Claude / GPT / Gemini / DeepSeek / 自定义），失败时退到 Google。
+import { makeClient, streamBatch, claudeReply, googleTranslate, PROVIDERS, oaiStreamBatch, oaiReply } from './core.js';
+
+const DEFAULTS = {
+  readOn: true,
+  replyOn: true,
+  blockOn: true,
+  readModel: 'claude-opus-5-5:fast',
+  replyModel: 'claude-opus-5-5:fast',
+  apiKey: '',
+  provider: 'claude',
+  openaiKey: '', openaiModel: PROVIDERS.openai.model,
+  geminiKey: '', geminiModel: PROVIDERS.gemini.model,
+  deepseekKey: '', deepseekModel: PROVIDERS.deepseek.model,
+  customKey: '', customModel: '', customBase: '',
+};
+
+async function settings() {
+  const s = await chrome.storage.local.get(DEFAULTS);
+  return s;
+}
+
+let client = null;
+let clientKey = '';
+function getClient(key) {
+  if (!client || clientKey !== key) {
+    client = makeClient(key);
+    clientKey = key;
+  }
+  return client;
+}
+
+const errMsg = (e) => String(e?.message || e).slice(0, 200);
+
+// 当前选的模型：返回 null 表示没配好（没 key / 自定义缺地址或模型名），直接用 Google
+function engine(s) {
+  const p = s.provider || 'claude';
+  if (p === 'claude') return s.apiKey ? { p, name: 'Claude' } : null;
+  const def = PROVIDERS[p];
+  if (!def) return null;
+  const cfg = { provider: p, apiKey: s[p + 'Key'], model: s[p + 'Model'] || def.model, base: p === 'custom' ? s.customBase : def.base };
+  if (!cfg.apiKey || !cfg.model || !cfg.base) return null;
+  return { p, name: p === 'custom' ? cfg.model : def.name, cfg };
+}
+const notReady = (s) => ((s.provider || 'claude') === 'custom' ? '自定义模型还没填全（地址、模型名、key）' : '没有 API key');
+const readWith = (s, e, items, emit, opts) => (e.p === 'claude' ? streamBatch(getClient(s.apiKey), s.readModel, items, emit, opts) : oaiStreamBatch(e.cfg, items, emit, opts));
+const replyWith = (s, e, text, ctx) => (e.p === 'claude' ? claudeReply(getClient(s.apiKey), s.replyModel, text, ctx) : oaiReply(e.cfg, text, ctx));
+
+async function handle(msg) {
+  const s = await settings();
+
+  const e = engine(s);
+  if (msg.type === 'reply') {
+    if (e) {
+      try {
+        return { text: await replyWith(s, e, msg.text, msg.context), engine: e.name };
+      } catch (err) {
+        const text = await googleTranslate(msg.text, 'en');
+        return { text, engine: 'google', failed: e.name, error: errMsg(err) };
+      }
+    }
+    return { text: await googleTranslate(msg.text, 'en'), engine: 'google', error: notReady(s) };
+  }
+
+  if (msg.type === 'ping') {
+    // 设置页「测试连接」：真调一次阅读模型。
+    if (!e) return { ok: false, error: notReady(s) };
+    try {
+      const t0 = Date.now();
+      let sample = '';
+      await readWith(s, e, [{ id: 0, to: 'zh', text: "we're so back" }], (_id, r) => { sample = r.text; });
+      return { ok: !!sample, ms: Date.now() - t0, sample, engine: e.name, error: sample ? undefined : '没有返回' };
+    } catch (e) {
+      return { ok: false, error: errMsg(e) };
+    }
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, send) => {
+  handle(msg).then(send, (e) => send({ error: errMsg(e) }));
+  return true;
+});
+
+// 阅读翻译走长连接：流式，每译完一条立刻推回页面。
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'xbt') return;
+  port.onMessage.addListener(async (msg) => {
+    if (msg.type !== 'batch') return;
+    const s = await settings();
+    const sent = new Set();
+    const emit = (id, r) => {
+      if (sent.has(id)) return;
+      sent.add(id);
+      try { port.postMessage({ type: 'item', req: msg.req, id, ...r }); } catch {}
+    };
+    let error;
+    const e = engine(s);
+    if (e) {
+      const partial = (id, r) => {
+        if (sent.has(id)) return;
+        try { port.postMessage({ type: 'partial', req: msg.req, id, ...r }); } catch {}
+      };
+      try { await readWith(s, e, msg.items, emit, { onPartial: partial }); } catch (err) { error = `${e.name}：${errMsg(err)}`; }
+    } else {
+      error = notReady(s);
+    }
+    const missing = msg.items.filter((it) => !sent.has(it.id));
+    await Promise.all(missing.map(async (it) => {
+      try { emit(it.id, { text: await googleTranslate(it.text, it.to), abusive: false }); } catch {}
+    }));
+    try { port.postMessage({ type: 'done', req: msg.req, error: missing.length ? error : undefined }); } catch {}
+  });
+});
