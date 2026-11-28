@@ -64,6 +64,12 @@ const HEADER = /^@@(\d+) (OK|BLOCK|into [^\n]*?)[ \t]*$/gm;
 
 // 流式翻译：每译完一条就回调 onItem(id, {text, abusive})。
 // firstTokenMs 内没出第一个字就中止重来（对付偶发的十几秒排队）；快速模式失败退回标准速度。
+// 模型偶尔把 userMsg 末尾的提醒（含「@@<id> OK」）一起译进最后一条的正文里，显示前剥掉（issue #1）
+// 两种形态：末尾一段括号（后面可能跟句号），或者最后一行整行是译出来的提醒
+const LEAK_PAREN = /\s*[（(][^（()）]*@@\d+\s*(?:OK|BLOCK)[^（()）]*(?:[）)]|$)[。.!！]?\s*$/u;
+const LEAK_LINE = /\n[^\n]*@@\d+\s*(?:OK|BLOCK)[^\n]*\s*$/u;
+const stripLeak = (s) => s.replace(LEAK_PAREN, '').replace(LEAK_LINE, '').replace(/\s+$/, '');
+
 // 解析 @@id 分隔的流式输出：每译完一条回调 onItem；还没写完的一条边写边推 onPartial
 function makeParser(onItem, onPartial, done) {
   let buf = '';
@@ -76,12 +82,13 @@ function makeParser(onItem, onPartial, done) {
       const next = heads[i + 1];
       if (!next && !final) {
         if (onPartial) {
-          const part = buf.slice(h.index + h[0].length).replace(/^\n/, '');
+          const part = stripLeak(buf.slice(h.index + h[0].length).replace(/^\n/, ''));
           if (part.length - (shown[id] || 0) >= 6) { shown[id] = part.length; onPartial(id, { text: part, abusive: h[2] === 'BLOCK' }); }
         }
         return;
       }
-      const body = buf.slice(h.index + h[0].length, next ? next.index : undefined).replace(/^\n/, '').replace(/\s+$/, '');
+      let body = buf.slice(h.index + h[0].length, next ? next.index : undefined).replace(/^\n/, '').replace(/\s+$/, '');
+      body = stripLeak(body);
       if (!body) return;
       done.add(id);
       onItem(id, { text: body, abusive: h[2] === 'BLOCK' });
