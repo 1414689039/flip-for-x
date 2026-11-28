@@ -1,5 +1,5 @@
 {
-  "name": "x-global-server",
+  "name": "flip-for-x",
   "version": "0.2.1",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "esbuild": "^0.28.2",
     "zod": "^4.6.7"
   },
-  "description": "Global Server for X: a Chrome extension that switches X to the global server: Chinese posts in English, English posts in Chinese, abuse hidden.",
+  "description": "Flip for X: a Chrome extension that flips the language of every post on X: Chinese to English, English to Chinese, abuse hidden.",
   "license": "MIT",
   "scripts": {
     "build": "esbuild src/background.js --bundle --minify --format=esm --platform=browser --target=chrome120 --outfile=extension/background.js"
