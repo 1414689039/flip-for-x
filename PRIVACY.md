@@ -1,8 +1,8 @@
-# 隐私政策 · 双语 for X
+# 隐私政策 · X国际服
 
 更新日期：2026-11-28
 
-「双语 for X」是一个 Chrome 扩展，在 x.com 上做中英互译。它没有自己的服务器，开发者收不到你的任何数据。
+「X国际服」是一个 Chrome 扩展，在 x.com 上做中英互译。它没有自己的服务器，开发者收不到你的任何数据。
 
 ## 插件会把什么发出去、发给谁
 
@@ -39,17 +39,17 @@
 
 ## 联系
 
-有问题请在 GitHub 提 issue：https://github.com/alchaincyf/bilingual-for-x/issues
+有问题请在 GitHub 提 issue：https://github.com/alchaincyf/x-global-server/issues
 
 本插件与 X Corp. 没有关联。
 
 ---
 
-# Privacy Policy · Bilingual for X
+# Privacy Policy · Global Server for X
 
 Last updated: 2026-11-28
 
-Bilingual for X is a Chrome extension that translates between Chinese and English on x.com. It has no server of its own, and the developer receives none of your data.
+Global Server for X is a Chrome extension that translates between Chinese and English on x.com. It has no server of its own, and the developer receives none of your data.
 
 **What is sent, and to whom.** To translate, the extension sends the text of posts shown to you on x.com, and, when you press send, the draft in your reply or post box (for replies, also the text of the post being replied to, as context), to the translation service **you choose in settings**: Anthropic (Claude), OpenAI (GPT), Google (Gemini), DeepSeek, or any OpenAI-compatible endpoint you enter. If no model is configured, or the model fails, it falls back to Google Translate (translate.googleapis.com). Those services handle the text under their own privacy policies. The extension does not send your X account details, cookies, DMs or browsing history, and does not read any site other than x.com.
 
@@ -59,6 +59,6 @@ Bilingual for X is a Chrome extension that translates between Chinese and Englis
 
 **None of these:** analytics, tracking, ads, or sale of data.
 
-**Contact:** https://github.com/alchaincyf/bilingual-for-x/issues
+**Contact:** https://github.com/alchaincyf/x-global-server/issues
 
 This extension is not affiliated with X Corp.

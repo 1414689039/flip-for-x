@@ -1,8 +1,10 @@
 <p align="center"><img src="extension/icon128.png" width="96" alt=""></p>
 
-<h1 align="center">双语 for X</h1>
+<h1 align="center">X国际服</h1>
 
 <p align="center">X 上的中文帖变成英文、英文帖变成中文；你用中文写，发出去的是地道英文。</p>
+
+<p align="center">名字取自游戏里的「国际服」：还是同一个 X，换个服，换个氛围。</p>
 
 ---
 
@@ -57,7 +59,7 @@ MIT。本插件与 X Corp. 没有关联。
 
 ## English
 
-**Bilingual for X** is a Chrome extension for reading and writing on X across Chinese and English.
+**Global Server for X** is a Chrome extension for reading and writing on X across Chinese and English. The name comes from the "global server" in online games: same X, different server.
 
 - **Read**: English posts show up in Chinese and Chinese posts in English, in the timeline, replies and articles. Click ⇄ to see the original.
 - **Write**: type Chinese in any reply, post or quote box; it is translated into natural English when you press send.

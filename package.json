@@ -1,6 +1,6 @@
 {
-  "name": "bilingual-for-x",
-  "version": "0.2.0",
+  "name": "x-global-server",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -8,7 +8,7 @@
     "esbuild": "^0.28.2",
     "zod": "^4.6.7"
   },
-  "description": "Chrome extension: read and write on X across Chinese and English.",
+  "description": "Global Server for X: a Chrome extension that switches X to the global server: Chinese posts in English, English posts in Chinese, abuse hidden.",
   "license": "MIT",
   "scripts": {
     "build": "esbuild src/background.js --bundle --minify --format=esm --platform=browser --target=chrome120 --outfile=extension/background.js"

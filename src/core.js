@@ -59,7 +59,8 @@ function textOf(resp) {
   return resp.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
 }
 
-const HEADER = /^@@(\d+) (OK|BLOCK)[ \t]*$/gm;
+// 也认模型照抄的输入头「@@0 into …」（当 OK 处理），否则整条译文会被丢掉
+const HEADER = /^@@(\d+) (OK|BLOCK|into [^\n]*?)[ \t]*$/gm;
 
 // 流式翻译：每译完一条就回调 onItem(id, {text, abusive})。
 // firstTokenMs 内没出第一个字就中止重来（对付偶发的十几秒排队）；快速模式失败退回标准速度。
@@ -89,7 +90,12 @@ function makeParser(onItem, onPartial, done) {
   return { push(d) { buf += d; flush(false); }, end() { flush(true); } };
 }
 
-const userMsg = (items) => items.map((it) => `@@${it.id} into ${it.to === 'en' ? 'English' : 'Simplified Chinese'}\n${it.text}`).join('\n');
+// 头上的「from Chinese」和末尾的提醒都不能省：Haiku 碰到夹着英文词的中文帖、长帖，会把它润色成另一版中文，
+// 或者把输入的头抄成输出格式（20 条难题实测：格式错 17/60 → 0/60，语言错 37/60 → 8/60）。
+// 提醒里不能把 BLOCK 写成和 OK 并列的选项，否则误判辱骂暴涨（实测 4 条正常帖 16/16 被判 BLOCK），要写成默认 OK。
+const LANG = { en: 'English', zh: 'Simplified Chinese' };
+const userMsg = (items) => items.map((it) => `@@${it.id} into ${it.to === 'en' ? 'English (from Chinese)' : LANG.zh}\n${it.text}`).join('\n') +
+  '\n\n(' + items.map((it) => `Header first: "@@${it.id} OK" unless the post is a personal attack. Then post ${it.id} in ${LANG[it.to]}.`).join(' ') + ')';
 
 // Claude 流式翻译。firstTokenMs 内没出第一个字就中止重来（对付偶发的十几秒排队）；快速模式失败退回标准速度。
 export async function streamBatch(client, spec, items, onItem, { firstTokenMs = 3500, onPartial } = {}) {
@@ -240,6 +246,15 @@ export async function claudeReply(client, model, draft, context) {
   const text = textOf(resp);
   if (!text) throw new Error('empty');
   return text;
+}
+
+// 该译成英文的，译文却还是中文（模型把中文帖改写成了另一版中文）。判断口径同 content.js 的 detect。
+const count = (s, re) => (s.match(re) || []).length;
+export function wrongLang(it, text) {
+  if (!it || it.to !== 'en') return false;
+  const t = text.replace(/\[\[L\d+\]\]/g, ' ');
+  const h = count(t, /[㐀-鿿豈-﫿]/g);
+  return h >= 2 && h >= count(t, /[A-Za-z]{2,}/g);
 }
 
 export async function googleTranslate(text, to) {

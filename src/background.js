@@ -1,5 +1,5 @@
 // 扩展后台：收内容脚本的翻译请求，调所选的模型（Claude / GPT / Gemini / DeepSeek / 自定义），失败时退到 Google。
-import { makeClient, streamBatch, claudeReply, googleTranslate, PROVIDERS, oaiStreamBatch, oaiReply } from './core.js';
+import { makeClient, streamBatch, claudeReply, googleTranslate, PROVIDERS, oaiStreamBatch, oaiReply, wrongLang } from './core.js';
 
 const DEFAULTS = {
   readOn: true,
@@ -43,6 +43,7 @@ function engine(s) {
   return { p, name: p === 'custom' ? cfg.model : def.name, cfg };
 }
 const notReady = (s) => ((s.provider || 'claude') === 'custom' ? '自定义模型还没填全（地址、模型名、key）' : '没有 API key');
+const retrySettings = (s, e) => (e.p === 'claude' && s.readModel.includes('haiku') ? { ...s, readModel: 'claude-sonnet-5-5' } : s);
 const readWith = (s, e, items, emit, opts) => (e.p === 'claude' ? streamBatch(getClient(s.apiKey), s.readModel, items, emit, opts) : oaiStreamBatch(e.cfg, items, emit, opts));
 const replyWith = (s, e, text, ctx) => (e.p === 'claude' ? claudeReply(getClient(s.apiKey), s.replyModel, text, ctx) : oaiReply(e.cfg, text, ctx));
 
@@ -88,19 +89,26 @@ chrome.runtime.onConnect.addListener((port) => {
     if (msg.type !== 'batch') return;
     const s = await settings();
     const sent = new Set();
+    const byId = new Map(msg.items.map((it) => [it.id, it]));
+    const bad = new Set();
+    const post = (type, id, r) => { try { port.postMessage({ type, req: msg.req, id, ...r }); } catch {} };
     const emit = (id, r) => {
       if (sent.has(id)) return;
+      if (wrongLang(byId.get(id), r.text)) { bad.add(id); return; } // 不推到页面，下面重译
       sent.add(id);
-      try { port.postMessage({ type: 'item', req: msg.req, id, ...r }); } catch {}
+      post('item', id, r);
     };
     let error;
     const e = engine(s);
     if (e) {
       const partial = (id, r) => {
-        if (sent.has(id)) return;
-        try { port.postMessage({ type: 'partial', req: msg.req, id, ...r }); } catch {}
+        if (sent.has(id) || wrongLang(byId.get(id), r.text)) return;
+        post('partial', id, r);
       };
       try { await readWith(s, e, msg.items, emit, { onPartial: partial }); } catch (err) { error = `${e.name}：${errMsg(err)}`; }
+      // 译文语言不对的再译一次：Haiku 换 Sonnet 5.5（同模型重译基本还是错），其他模型原样再来；还不对就交给下面的 Google
+      const retry = msg.items.filter((it) => bad.has(it.id) && !sent.has(it.id));
+      if (retry.length) { try { await readWith(retrySettings(s, e), e, retry, emit, { onPartial: partial }); } catch {} }
     } else {
       error = notReady(s);
     }
