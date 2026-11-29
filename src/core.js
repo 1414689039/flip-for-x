@@ -1,4 +1,4 @@
-// 翻译核心：Claude 或任一 OpenAI 兼容接口（GPT / Gemini / DeepSeek / 自定义）＋ Google 免费接口（兜底）。background.js 和本地测试脚本共用。
+// 翻译核心：Claude 或任一 OpenAI 兼容接口（GPT / Gemini / DeepSeek / OpenCode Go / 自定义）＋ Google 免费接口（兜底）。background.js 和本地测试脚本共用。
 import Anthropic from '@anthropic-ai/sdk';
 
 export const READ_SYSTEM = `You translate posts on X (Twitter) for one reader: a Chinese speaker who follows English-speaking AI/tech X and wants to read it, and be read there, without a language barrier. Chinese posts are shown to them in English; English (and other non-Chinese) posts are shown to them in Chinese. Your translation replaces the original on screen, so it must read as if it had been written in the target language by someone from that scene.
@@ -145,6 +145,8 @@ export const PROVIDERS = {
   openai: { name: 'GPT', base: 'https://api.openai.com/v1', model: 'gpt-6.2-sol', fast: { reasoning_effort: 'none' } },
   gemini: { name: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.8-flash', fast: { reasoning_effort: 'low' } }, // Gemini 3/4 的思考关不掉，只能压到 low
   deepseek: { name: 'DeepSeek', base: 'https://api.deepseek.com', model: 'deepseek-flash', fast: { thinking: { type: 'disabled' } } }, // 默认开思考，翻译要关
+  // OpenCode Go 套餐：对话接口要求每个会话带 x-opencode-session，缺了直接 400 MissingSessionID（见 background.js）
+  opencode: { name: 'OpenCode', base: 'https://opencode.ai/inference/go/v1', model: 'deepseek-v4.1-flash', fast: { thinking: { type: 'disabled' } } },
   custom: { name: '自定义', base: '', model: '', fast: {} },
 };
 
@@ -152,7 +154,7 @@ async function oaiCall(cfg, system, user, { stream, signal, onText, extra }) {
   const r = await fetch(cfg.base.replace(/\/+$/, '') + '/chat/completions', {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.apiKey}`, ...cfg.headers },
     body: JSON.stringify({
       model: cfg.model,
       stream,

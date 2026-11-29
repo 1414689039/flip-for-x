@@ -1,4 +1,4 @@
-// 扩展后台：收内容脚本的翻译请求，调所选的模型（Claude / GPT / Gemini / DeepSeek / 自定义），失败时退到 Google。
+// 扩展后台：收内容脚本的翻译请求，调所选的模型（Claude / GPT / Gemini / DeepSeek / OpenCode Go / 自定义），失败时退到 Google。
 import { makeClient, streamBatch, claudeReply, googleTranslate, PROVIDERS, oaiStreamBatch, oaiReply, wrongLang } from './core.js';
 
 const DEFAULTS = {
@@ -12,11 +12,18 @@ const DEFAULTS = {
   openaiKey: '', openaiModel: PROVIDERS.openai.model,
   geminiKey: '', geminiModel: PROVIDERS.gemini.model,
   deepseekKey: '', deepseekModel: PROVIDERS.deepseek.model,
+  opencodeKey: '', opencodeModel: PROVIDERS.opencode.model, opencodeSession: '',
   customKey: '', customModel: '', customBase: '',
 };
 
+// OpenCode Go 要求每次对话都带一个稳定的 x-opencode-session，缺了直接 400 MissingSessionID。
+// 装一次生成一次，存在本地，service worker 重启后还复用同一个。
 async function settings() {
   const s = await chrome.storage.local.get(DEFAULTS);
+  if (!s.opencodeSession) {
+    s.opencodeSession = crypto.randomUUID();
+    try { await chrome.storage.local.set({ opencodeSession: s.opencodeSession }); } catch {}
+  }
   return s;
 }
 
@@ -39,6 +46,7 @@ function engine(s) {
   const def = PROVIDERS[p];
   if (!def) return null;
   const cfg = { provider: p, apiKey: s[p + 'Key'], model: s[p + 'Model'] || def.model, base: p === 'custom' ? s.customBase : def.base };
+  if (p === 'opencode') cfg.headers = { 'x-opencode-session': s.opencodeSession };
   if (!cfg.apiKey || !cfg.model || !cfg.base) return null;
   return { p, name: p === 'custom' ? cfg.model : def.name, cfg };
 }

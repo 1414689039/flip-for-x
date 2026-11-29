@@ -17,7 +17,7 @@
 - **这些人不翻译**：在某人的主页点「这个账号的帖子都看原文」，以后这个账号的帖子都不翻译；设置页里也能增删。
 - **屏蔽谩骂**：人身攻击、辱骂类的帖子直接隐藏。
 
-翻译模型可以自己选：Claude、GPT、Gemini、DeepSeek，或者任何 OpenAI 兼容接口（OpenRouter、硅基流动、阿里云百炼、本机 Ollama……）。用你自己的 API key，没填 key 时先用 Google 翻译顶上。
+翻译模型可以自己选：Claude、GPT、Gemini、DeepSeek、OpenCode Go，或者任何 OpenAI 兼容接口（OpenRouter、硅基流动、阿里云百炼、本机 Ollama……）。用你自己的 API key，没填 key 时先用 Google 翻译顶上。
 
 ## 安装
 
@@ -31,6 +31,12 @@
 4. 点工具栏上的图标，在「翻译模型」页选模型、填 API key，点「测试连接」
 
 快捷键 `Alt` + `T` 随时开关阅读翻译。
+
+### 用 OpenCode Go 当翻译模型
+
+「翻译模型」页选 **OpenCode**，填 Go 套餐的 API key（`oc_sk_…`），模型默认 `deepseek-v4.1-flash`，也可以换成 Go 里的其他模型（DeepSeek V4 Pro、Kimi K3.1 Pro、GLM-5.3、Qwen…）。
+
+OpenCode 的对话接口要求每个会话带 `x-opencode-session` 请求头，少了直接 `400 MissingSessionID`；插件会自动生成一个存在本地、一直复用，不用手动填。另外 Go 是给编码 agent 用的套餐，官方会监控请求类型，翻译量很大时更稳的做法仍是 DeepSeek 官方 API（模型名填 `deepseek-flash`）。
 
 ## 隐私
 
@@ -68,6 +74,6 @@ MIT。本插件与 X Corp. 没有关联。
 - **Skip some accounts**: on a profile page, choose to keep that account untranslated; manage the list in settings.
 - **Hide abuse**: insulting and harassing posts are hidden.
 
-Bring your own model: Claude, GPT, Gemini, DeepSeek or any OpenAI-compatible endpoint, with your own API key. Without a key it falls back to Google Translate.
+Bring your own model: Claude, GPT, Gemini, DeepSeek, OpenCode Go or any OpenAI-compatible endpoint, with your own API key. Without a key it falls back to Google Translate.
 
 Install from source: open `chrome://extensions`, enable Developer mode, "Load unpacked" and pick the `extension` folder. Privacy: see [PRIVACY.md](PRIVACY.md). MIT licensed. Not affiliated with X Corp.

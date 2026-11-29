@@ -2,11 +2,12 @@ const DEFAULTS = {
   readOn: true, replyOn: true, blockOn: true, replyLang: 'follow', keepAuthors: [], blockedCount: 0,
   provider: 'claude', readModel: 'claude-opus-5-5:fast', replyModel: 'claude-opus-5-5:fast', apiKey: '',
   openaiKey: '', openaiModel: 'gpt-6.2-sol', geminiKey: '', geminiModel: 'gemini-3.8-flash',
-  deepseekKey: '', deepseekModel: 'deepseek-flash', customKey: '', customModel: '', customBase: '',
+  deepseekKey: '', deepseekModel: 'deepseek-flash', opencodeKey: '', opencodeModel: 'deepseek-v4.1-flash',
+  customKey: '', customModel: '', customBase: '',
 };
 const $ = (id) => document.getElementById(id);
 const set = (o) => chrome.storage.local.set(o);
-const NAMES = { claude: 'Claude', openai: 'GPT', gemini: 'Gemini', deepseek: 'DeepSeek', custom: '自定义' };
+const NAMES = { claude: 'Claude', openai: 'GPT', gemini: 'Gemini', deepseek: 'DeepSeek', opencode: 'OpenCode', custom: '自定义' };
 
 function status(text, kind) {
   const el = $('status');

@@ -53,7 +53,7 @@
   .empty { font-size:12px; color:var(--muted); width:100%; }
 
   .prov { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
-  .prov button { grid-column:span 2; } .prov button:nth-child(n+4) { grid-column:span 3; }
+  .prov button { grid-column:span 2; }
   .prov button { border:1.5px solid transparent; background:#fff; border-radius:12px; padding:7px 0; font-size:13px; font-weight:600; cursor:pointer; box-shadow:0 1px 2px rgba(60,50,30,.06); }
   .prov button small { display:block; font-size:11px; color:var(--muted); font-weight:400; }
   .prov button[aria-pressed="true"] { border-color:var(--ink); }
@@ -106,6 +106,7 @@
       <button data-v="openai">GPT<small>OpenAI</small></button>
       <button data-v="gemini">Gemini<small>Google</small></button>
       <button data-v="deepseek">DeepSeek<small>深度求索</small></button>
+      <button data-v="opencode">OpenCode<small>Go 套餐</small></button>
       <button data-v="custom">自定义<small>兼容接口</small></button>
     </div>
     <div class="card" data-p="claude">
@@ -132,6 +133,10 @@
       <div class="fld"><label>模型</label><input data-key="deepseekModel" list="m-deepseek" placeholder="deepseek-flash"></div>
       <div class="fld"><label>API key</label><input type="password" data-key="deepseekKey" placeholder="sk-…" autocomplete="off"></div>
     </div>
+    <div class="card" data-p="opencode" hidden>
+      <div class="fld"><label>模型</label><input data-key="opencodeModel" list="m-opencode" placeholder="deepseek-v4.1-flash"></div>
+      <div class="fld"><label>API key</label><input type="password" data-key="opencodeKey" placeholder="oc_sk_…（Go 套餐 key）" autocomplete="off"></div>
+    </div>
     <div class="card" data-p="custom" hidden>
       <div class="fld"><label>接口地址</label><input data-key="customBase" list="b-custom" placeholder="https://…/v1"></div>
       <div class="fld"><label>模型</label><input data-key="customModel" placeholder="比如 qwen-plus"></div>
@@ -144,6 +149,17 @@
 <datalist id="m-openai"><option value="gpt-6.2-sol"><option value="gpt-6.2-astra"><option value="gpt-5.6-luna"></datalist>
 <datalist id="m-gemini"><option value="gemini-3.8-flash"><option value="gemini-4-neon"><option value="gemini-4-carbon"></datalist>
 <datalist id="m-deepseek"><option value="deepseek-flash"><option value="deepseek-v4-pro"></datalist>
+<datalist id="m-opencode">
+  <option value="deepseek-v4.1-flash">DeepSeek V4.1 Flash</option>
+  <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+  <option value="kimi-k3.1-pro">Kimi K3.1 Pro</option>
+  <option value="glm-5.3">GLM-5.3</option>
+  <option value="minimax-m3">MiniMax M3</option>
+  <option value="qwen3.8-flash">Qwen3.8 Flash</option>
+  <option value="qwen4-max">Qwen4 Max</option>
+  <option value="grok-4.7">Grok 4.7</option>
+  <option value="gpt-6-luna">GPT 6 Luna</option>
+</datalist>
 <datalist id="b-custom">
   <option value="https://openrouter.ai/api/v1">OpenRouter</option>
   <option value="https://api.siliconflow.cn/v1">硅基流动</option>
